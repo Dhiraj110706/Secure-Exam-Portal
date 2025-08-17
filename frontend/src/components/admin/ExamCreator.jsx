@@ -1,5 +1,5 @@
+
 import React, { useState } from 'react'
-import { X } from 'lucide-react'
 import Button from '@components/common/Button'
 import Input from '@components/common/Input'
 import Alert from '@components/common/Alert'
@@ -36,7 +36,7 @@ const ExamCreator = ({ selectedQuestions, onCreateExam, loading, onCancel }) => 
       newErrors.max_violations = 'Max violations must be between 1 and 10'
     }
 
-    if (selectedQuestions.length === 0) {
+    if (!selectedQuestions || selectedQuestions.length === 0) {
       newErrors.questions = 'Please select at least one question'
     }
 
@@ -50,9 +50,21 @@ const ExamCreator = ({ selectedQuestions, onCreateExam, loading, onCancel }) => 
     if (!validateForm()) return
 
     try {
-      await onCreateExam(formData)
+      console.log('ExamCreator: Submitting form with data:', formData)
+      console.log('ExamCreator: Selected questions:', selectedQuestions)
+      
+      // Create exam data with question IDs
+      const examData = {
+        ...formData,
+        question_ids: selectedQuestions.map(q => q.id)
+      }
+      
+      console.log('ExamCreator: Final exam data:', examData)
+      
+      await onCreateExam(examData)
     } catch (error) {
-      // Error handling is done by parent component
+      console.error('ExamCreator: Error in handleSubmit:', error)
+      // Error will be handled by parent component
     }
   }
 
@@ -62,16 +74,22 @@ const ExamCreator = ({ selectedQuestions, onCreateExam, loading, onCancel }) => 
       <div className="bg-gray-50 rounded-lg p-4">
         <div className="flex items-center justify-between mb-3">
           <h4 className="font-medium text-gray-900">
-            Selected Questions ({selectedQuestions.length})
+            Selected Questions ({selectedQuestions?.length || 0})
           </h4>
         </div>
-        <div className="max-h-32 overflow-y-auto space-y-2">
-          {selectedQuestions.map((question, index) => (
-            <div key={question.id} className="text-sm text-gray-600">
-              {index + 1}. {question.question_text.substring(0, 80)}...
-            </div>
-          ))}
-        </div>
+        {selectedQuestions && selectedQuestions.length > 0 ? (
+          <div className="max-h-32 overflow-y-auto space-y-2">
+            {selectedQuestions.map((question, index) => (
+              <div key={question.id} className="text-sm text-gray-600">
+                {index + 1}. {question.question_text.substring(0, 80)}...
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-sm text-gray-500 py-2">
+            No questions selected
+          </div>
+        )}
       </div>
 
       {/* Form */}
@@ -95,6 +113,31 @@ const ExamCreator = ({ selectedQuestions, onCreateExam, loading, onCancel }) => 
             rows={3}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             placeholder="Enter exam description (optional)"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Input
+            label="Duration (minutes)"
+            type="number"
+            value={formData.duration_minutes}
+            onChange={(e) => handleInputChange('duration_minutes', parseInt(e.target.value) || 60)}
+            error={errors.duration_minutes}
+            required
+            min="1"
+            placeholder="Enter duration in minutes"
+          />
+
+          <Input
+            label="Max Violations"
+            type="number"
+            value={formData.max_violations}
+            onChange={(e) => handleInputChange('max_violations', parseInt(e.target.value) || 3)}
+            error={errors.max_violations}
+            required
+            min="1"
+            max="10"
+            placeholder="Enter max violations allowed"
           />
         </div>
 

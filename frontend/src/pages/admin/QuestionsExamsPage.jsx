@@ -19,9 +19,10 @@ const QuestionsExamsPage = () => {
   const [showCreateExam, setShowCreateExam] = useState(false)
   const [showUpload, setShowUpload] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
 
-  const { questions, loading: questionsLoading, uploadCSV } = useQuestions()
-  const { createExam, loading: examLoading } = useExam()
+  const { questions, loading: questionsLoading, uploadCSV, error: questionsError } = useQuestions()
+  const { createExam, loading: examLoading, error: examError } = useExam()
 
   const filteredQuestions = questions.filter(q => 
     q.question_text.toLowerCase().includes(searchTerm.toLowerCase())
@@ -32,21 +33,42 @@ const QuestionsExamsPage = () => {
       const result = await uploadCSV(file)
       setShowUpload(false)
       setSuccessMessage(result.message)
+      setErrorMessage('')
       setTimeout(() => setSuccessMessage(''), 5000)
     } catch (error) {
-      // Error is handled by the hook
+      console.error('CSV upload error:', error)
+      setErrorMessage(questionsError || 'Failed to upload CSV file')
+      setTimeout(() => setErrorMessage(''), 5000)
     }
   }
 
   const handleCreateExam = async (examData) => {
     try {
-      const result = await createExam(examData, selectedQuestions)
+      console.log('handleCreateExam: Received exam data:', examData)
+      console.log('handleCreateExam: Selected questions:', selectedQuestions)
+      
+      // Ensure we have the question_ids in the examData
+      if (!examData.question_ids && selectedQuestions.length > 0) {
+        examData.question_ids = selectedQuestions.map(q => q.id)
+      }
+      
+      console.log('handleCreateExam: Final exam data:', examData)
+      
+      const result = await createExam(examData)
+      
+      // Success - clear state and show message
       setSelectedQuestions([])
       setShowCreateExam(false)
       setSuccessMessage(result.message)
+      setErrorMessage('')
       setTimeout(() => setSuccessMessage(''), 5000)
+      
+      console.log('handleCreateExam: Success:', result)
     } catch (error) {
-      // Error is handled by the hook
+      console.error('handleCreateExam: Error:', error)
+      const errorMsg = examError || error.message || 'Failed to create exam'
+      setErrorMessage(errorMsg)
+      setTimeout(() => setErrorMessage(''), 5000)
     }
   }
 
@@ -59,9 +81,13 @@ const QuestionsExamsPage = () => {
     }
   }
 
+  const clearSelectedQuestions = () => {
+    setSelectedQuestions([])
+  }
+
   const tabs = [
     { id: 'questions', name: 'Questions Bank', count: questions.length },
-    { id: 'exams', name: 'Exams', count: 0 }
+    { id: 'exams', name: 'Exams', count: createExam.length }
   ]
 
   return (
@@ -82,6 +108,7 @@ const QuestionsExamsPage = () => {
           </Button>
           {selectedQuestions.length > 0 && (
             <Button
+            variant='success'
               onClick={() => setShowCreateExam(true)}
             >
               <Plus className="w-4 h-4 mr-2" />
@@ -94,6 +121,11 @@ const QuestionsExamsPage = () => {
       {/* Success Message */}
       {successMessage && (
         <Alert type="success" message={successMessage} />
+      )}
+
+      {/* Error Message */}
+      {errorMessage && (
+        <Alert type="error" message={errorMessage} />
       )}
 
       {/* Tabs */}
@@ -152,9 +184,20 @@ const QuestionsExamsPage = () => {
           <div>
             <Card>
               <div className="p-6">
-                <h3 className="text-lg font-semibold mb-4">
-                  Selected Questions ({selectedQuestions.length})
-                </h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold">
+                    Selected Questions ({selectedQuestions.length})
+                  </h3>
+                  {selectedQuestions.length > 0 && (
+                    <Button
+                      size="small"
+                      variant="outline"
+                      onClick={clearSelectedQuestions}
+                    >
+                      Clear All
+                    </Button>
+                  )}
+                </div>
                 <div className="space-y-2 max-h-96 overflow-y-auto">
                   {selectedQuestions.map((question, index) => (
                     <div key={question.id} className="bg-gray-50 p-3 rounded border">
@@ -177,7 +220,7 @@ const QuestionsExamsPage = () => {
                 </div>
                 {selectedQuestions.length > 0 && (
                   <div className="mt-4 pt-4 border-t">
-                    <Button
+                    <Button variant="success"
                       onClick={() => setShowCreateExam(true)}
                       className="w-full"
                     >
@@ -210,7 +253,10 @@ const QuestionsExamsPage = () => {
       {/* Create Exam Modal */}
       <Modal
         isOpen={showCreateExam}
-        onClose={() => setShowCreateExam(false)}
+        onClose={() => {
+          setShowCreateExam(false)
+          setErrorMessage('')
+        }}
         title="Create New Exam"
         size="large"
       >
@@ -218,7 +264,10 @@ const QuestionsExamsPage = () => {
           selectedQuestions={selectedQuestions}
           onCreateExam={handleCreateExam}
           loading={examLoading}
-          onCancel={() => setShowCreateExam(false)}
+          onCancel={() => {
+            setShowCreateExam(false)
+            setErrorMessage('')
+          }}
         />
       </Modal>
     </div>

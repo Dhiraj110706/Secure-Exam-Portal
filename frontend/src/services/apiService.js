@@ -158,65 +158,424 @@ export const apiService = {
     }
   },
 
-  // Questions
+  // Questions Management
   async uploadCSV(file) {
-    const formData = new FormData()
-    formData.append('file', file)
-    const response = await apiClient.post('/upload-csv/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
-    return response.data
+    try {
+      console.log('API: Uploading CSV file...')
+      const formData = new FormData()
+      formData.append('file', file)
+      const response = await apiClient.post('/upload-csv/', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+      console.log('API: CSV upload successful:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: CSV upload error:', error)
+      throw error
+    }
   },
 
   async getQuestions() {
-    const response = await apiClient.get('/questions/')
-    return response.data
+    try {
+      console.log('API: Fetching questions...')
+      const response = await apiClient.get('/questions/')
+      console.log('API: Questions fetched:', response.data?.length || 0, 'questions')
+      return response.data
+    } catch (error) {
+      console.error('API: Get questions error:', error)
+      throw error
+    }
   },
 
-  // Exams
+  async createQuestion(questionData) {
+    try {
+      console.log('API: Creating question...')
+      const response = await apiClient.post('/questions/', questionData)
+      console.log('API: Question created:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Create question error:', error)
+      throw error
+    }
+  },
+
+  async updateQuestion(questionId, questionData) {
+    try {
+      console.log('API: Updating question:', questionId)
+      const response = await apiClient.put(`/questions/${questionId}/`, questionData)
+      console.log('API: Question updated:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Update question error:', error)
+      throw error
+    }
+  },
+
+  async deleteQuestion(questionId) {
+    try {
+      console.log('API: Deleting question:', questionId)
+      const response = await apiClient.delete(`/questions/${questionId}/`)
+      console.log('API: Question deleted')
+      return response.data
+    } catch (error) {
+      console.error('API: Delete question error:', error)
+      throw error
+    }
+  },
+
+  // Exams Management
   async createExam(examData) {
-    const response = await apiClient.post('/create-exam/', examData)
-    return response.data
+    try {
+      console.log('API: Creating exam with data:', examData)
+      
+      // Ensure the data is in the correct format
+      const formattedData = {
+        title: examData.title,
+        description: examData.description || '',
+        duration_minutes: parseInt(examData.duration_minutes) || 60,
+        max_violations: parseInt(examData.max_violations) || 3,
+        is_active: examData.is_active !== undefined ? examData.is_active : true,
+        question_ids: examData.question_ids || []
+      }
+      
+      console.log('API: Formatted exam data:', formattedData)
+      
+      const response = await apiClient.post('/create-exam/', formattedData)
+      console.log('API: Exam creation response:', response.data)
+      
+      return response.data
+    } catch (error) {
+      console.error('API: Create exam error:', error)
+      console.error('API: Error response:', error.response?.data)
+      throw error
+    }
   },
 
   async getExams() {
-    const response = await apiClient.get('/exams/')
-    return response.data
+    try {
+      console.log('API: Fetching exams...')
+      const response = await apiClient.get('/exams/')
+      console.log('API: Exams fetched:', response.data?.length || 0, 'exams')
+      return response.data
+    } catch (error) {
+      console.error('API: Get exams error:', error)
+      throw error
+    }
   },
 
   async getExamDetails(examId) {
-    const response = await apiClient.get(`/exams/${examId}/`)
-    return response.data
+    try {
+      console.log('API: Fetching exam details for:', examId)
+      const response = await apiClient.get(`/exams/${examId}/`)
+      console.log('API: Exam details fetched:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Get exam details error:', error)
+      throw error
+    }
   },
 
-  async submitExam(examId, data) {
-    const response = await apiClient.post(`/exams/${examId}/submit/`, data)
-    return response.data
+  async updateExam(examId, examData) {
+    try {
+      console.log('API: Updating exam:', examId)
+      const response = await apiClient.put(`/exams/${examId}/`, examData)
+      console.log('API: Exam updated:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Update exam error:', error)
+      throw error
+    }
+  },
+
+  async deleteExam(examId) {
+    try {
+      console.log('API: Deleting exam:', examId)
+      const response = await apiClient.delete(`/exams/${examId}/`)
+      console.log('API: Exam deleted')
+      return response.data
+    } catch (error) {
+      console.error('API: Delete exam error:', error)
+      throw error
+    }
+  },
+
+  async toggleExamStatus(examId, isActive) {
+    try {
+      console.log('API: Toggling exam status:', examId, 'to', isActive)
+      const response = await apiClient.patch(`/exams/${examId}/`, { is_active: isActive })
+      console.log('API: Exam status updated:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Toggle exam status error:', error)
+      throw error
+    }
+  },
+
+  async submitExam(examId, examData) {
+    try {
+      console.log('API: Submitting exam:', examId, 'with data:', examData)
+      const response = await apiClient.post(`/exams/${examId}/submit/`, examData)
+      console.log('API: Exam submitted:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Submit exam error:', error)
+      throw error
+    }
   },
 
   // User Management
   async createUser(userData) {
-    const response = await apiClient.post('/create-user/', userData)
-    return response.data
+    try {
+      console.log('API: Creating user with data:', { ...userData, password: '[HIDDEN]' })
+      const response = await apiClient.post('/create-user/', userData)
+      console.log('API: User created:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Create user error:', error)
+      throw error
+    }
   },
 
-  async bulkImportStudents(file) {
-    const formData = new FormData()
-    formData.append('file', file)
-    const response = await apiClient.post('/bulk-import-students/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
-    return response.data
+  async getUsers() {
+    try {
+      console.log('API: Fetching all users...')
+      const response = await apiClient.get('/users/')
+      console.log('API: Users fetched:', response.data?.length || 0, 'users')
+      return response.data
+    } catch (error) {
+      console.error('API: Get users error:', error)
+      throw error
+    }
   },
 
   async getStudents() {
-    const response = await apiClient.get('/students/')
-    return response.data
+    try {
+      console.log('API: Fetching students...')
+      const response = await apiClient.get('/students/')
+      console.log('API: Students fetched:', response.data?.length || 0, 'students')
+      return response.data
+    } catch (error) {
+      console.error('API: Get students error:', error)
+      throw error
+    }
   },
 
-  // Results
+  async getUserDetails(userId) {
+    try {
+      console.log('API: Fetching user details for:', userId)
+      const response = await apiClient.get(`/users/${userId}/`)
+      console.log('API: User details fetched:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Get user details error:', error)
+      throw error
+    }
+  },
+
+  async updateUser(userId, userData) {
+    try {
+      console.log('API: Updating user:', userId)
+      const response = await apiClient.put(`/users/${userId}/`, userData)
+      console.log('API: User updated:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Update user error:', error)
+      throw error
+    }
+  },
+
+  async deleteUser(userId) {
+    try {
+      console.log('API: Deleting user:', userId)
+      const response = await apiClient.delete(`/users/${userId}/`)
+      console.log('API: User deleted')
+      return response.data
+    } catch (error) {
+      console.error('API: Delete user error:', error)
+      throw error
+    }
+  },
+
+  async bulkImportStudents(file) {
+    try {
+      console.log('API: Bulk importing students...')
+      const formData = new FormData()
+      formData.append('file', file)
+      const response = await apiClient.post('/bulk-import-students/', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+      console.log('API: Bulk import successful:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Bulk import error:', error)
+      throw error
+    }
+  },
+
+  async resetPassword(userId, newPassword) {
+    try {
+      console.log('API: Resetting password for user:', userId)
+      const response = await apiClient.post(`/users/${userId}/reset-password/`, {
+        password: newPassword
+      })
+      console.log('API: Password reset successful')
+      return response.data
+    } catch (error) {
+      console.error('API: Reset password error:', error)
+      throw error
+    }
+  },
+
+  // Results and Analytics
+  async getResults() {
+    try {
+      console.log('API: Fetching all results...')
+      const response = await apiClient.get('/results/')
+      console.log('API: Results fetched:', response.data?.length || 0, 'results')
+      return response.data
+    } catch (error) {
+      console.error('API: Get results error:', error)
+      throw error
+    }
+  },
+
   async getExamResults(examId) {
-    const response = await apiClient.get(`/exams/${examId}/results/`)
-    return response.data
+    try {
+      console.log('API: Fetching results for exam:', examId)
+      const response = await apiClient.get(`/exams/${examId}/results/`)
+      console.log('API: Exam results fetched:', response.data?.length || 0, 'results')
+      return response.data
+    } catch (error) {
+      console.error('API: Get exam results error:', error)
+      throw error
+    }
+  },
+
+  async getStudentResults(studentId) {
+    try {
+      console.log('API: Fetching results for student:', studentId)
+      const response = await apiClient.get(`/students/${studentId}/results/`)
+      console.log('API: Student results fetched:', response.data?.length || 0, 'results')
+      return response.data
+    } catch (error) {
+      console.error('API: Get student results error:', error)
+      throw error
+    }
+  },
+
+  async getResultDetails(resultId) {
+    try {
+      console.log('API: Fetching result details for:', resultId)
+      const response = await apiClient.get(`/results/${resultId}/`)
+      console.log('API: Result details fetched:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Get result details error:', error)
+      throw error
+    }
+  },
+
+  async getAnalytics() {
+    try {
+      console.log('API: Fetching analytics...')
+      const response = await apiClient.get('/analytics/')
+      console.log('API: Analytics fetched:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Get analytics error:', error)
+      throw error
+    }
+  },
+
+  async getExamAnalytics(examId) {
+    try {
+      console.log('API: Fetching analytics for exam:', examId)
+      const response = await apiClient.get(`/exams/${examId}/analytics/`)
+      console.log('API: Exam analytics fetched:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Get exam analytics error:', error)
+      throw error
+    }
+  },
+
+  async exportResults(examId = null, format = 'csv') {
+    try {
+      console.log('API: Exporting results...', { examId, format })
+      const url = examId ? `/exams/${examId}/export/` : '/results/export/'
+      const response = await apiClient.get(url, {
+        params: { format },
+        responseType: 'blob'
+      })
+      console.log('API: Results exported successfully')
+      return response.data
+    } catch (error) {
+      console.error('API: Export results error:', error)
+      throw error
+    }
+  },
+
+  // Student-specific endpoints
+  async getAvailableExams() {
+    try {
+      console.log('API: Fetching available exams for student...')
+      const response = await apiClient.get('/student/exams/')
+      console.log('API: Available exams fetched:', response.data?.length || 0, 'exams')
+      return response.data
+    } catch (error) {
+      console.error('API: Get available exams error:', error)
+      throw error
+    }
+  },
+
+  async getStudentExamHistory() {
+    try {
+      console.log('API: Fetching student exam history...')
+      const response = await apiClient.get('/student/history/')
+      console.log('API: Exam history fetched:', response.data?.length || 0, 'exams')
+      return response.data
+    } catch (error) {
+      console.error('API: Get exam history error:', error)
+      throw error
+    }
+  },
+
+  async startExam(examId) {
+    try {
+      console.log('API: Starting exam:', examId)
+      const response = await apiClient.post(`/exams/${examId}/start/`)
+      console.log('API: Exam started:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Start exam error:', error)
+      throw error
+    }
+  },
+
+  // Utility methods
+  async checkServerHealth() {
+    try {
+      console.log('API: Checking server health...')
+      const response = await apiClient.get('/health/')
+      console.log('API: Server health:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('API: Health check error:', error)
+      throw error
+    }
+  },
+
+  // Clear cached data
+  clearCache() {
+    console.log('API: Clearing cache...')
+    csrfToken = null
+  },
+
+  // Get current API configuration
+  getConfig() {
+    return {
+      baseURL: API_BASE_URL,
+      hasCSRFToken: !!csrfToken
+    }
   }
 }

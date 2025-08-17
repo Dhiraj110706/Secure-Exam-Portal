@@ -12,7 +12,10 @@ urlpatterns = [
     path('exams/', views.get_exams, name='get_exams'),
     path('exams/<int:exam_id>/', views.get_exam_details, name='get_exam_details'),
     path('exams/<int:exam_id>/submit/', views.submit_exam, name='submit_exam'),
+    path('exams/<int:exam_id>/results/', views.get_exam_results, name='get_exam_results'),
     path('create-user/', views.create_user, name='create_user'),
     path('bulk-import-students/', views.bulk_import_students, name='bulk_import_students'),
     path('students/', views.get_students, name='get_students'),
+    path('students/<int:student_id>/results/', views.get_student_results, name='get_student_results'),
+    path('results/', views.get_results, name='get_results'),  # New endpoint
 ]
